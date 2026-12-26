@@ -1,0 +1,22 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>إدارة مطعم شنبو</title>
+<style>:root{color-scheme:light dark}body{font-family:Tahoma,sans-serif;max-width:520px;margin:auto;padding:16px}input,button{font:inherit;padding:10px;margin:4px 0;width:100%;box-sizing:border-box}details,.it{border:1px solid #0f6b5c;border-radius:8px;padding:10px;margin:8px 0;white-space:pre-line}</style></head><body>
+<h2>إدارة مطعم شنبو</h2>
+<div id="login"><input id="em" type="email" value="shanab010904167@gmail.com"><input id="pw" type="password" placeholder="كلمة سر التطبيق"><button id="in">دخول</button></div>
+<p id="msg"></p><script>onerror=m=>{document.getElementById("msg").textContent="خطأ: "+m}</script>
+<div id="app" hidden><h3>الطلبات حسب الزبون</h3><div id="orders"></div>
+<h3>إضافة أكلة أو عرض</h3><p>لو كتبت اسم موجود، هيتعدل.</p>
+<input id="n" placeholder="اسم الأكلة والحجم"><input id="c" placeholder="القسم، مثلاً: عروض"><input id="p" type="number" placeholder="السعر"><input id="o" type="number" placeholder="السعر قبل الخصم (اختياري)"><input id="e" placeholder="رمز (اختياري) 🍕"><button id="add">حفظ</button>
+<h3>المنيو</h3><button id="seed">انقل المنيو الحالي هنا</button><div id="items"></div></div>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script><script>
+firebase.initializeApp({apiKey:"AIzaSyBv8E43SiybN74C-HRDLJZKjelLrP-p23w",authDomain:"shanbo-41b3e.firebaseapp.com",projectId:"shanbo-41b3e",appId:"1:256340205737:web:1c5843160910cbc77c09b8"});
+const M={"ساندوتشات":[["برجر سنجل",120,"🍔"],["برجر دبل",165,"🍔🍔"],["برجر تريبل",210,"🍔🍔🍔"],["شاورما وسط",85,"🌯"],["شاورما كبير",115,"🌯"]],"وجبات":[["ربع فرخة ورز",110,"🍗"],["نص فرخة ورز",180,"🍗"],["ربع كيلو كباب وكفتة",160,"🍢"],["نص كيلو كباب وكفتة",300,"🍢"]],"مشروبات وحلو":[["بيبسي كانز",20,"🥤"],["بيبسي لتر",35,"🥤"],["رز بلبن",35,"🍮"]]};
+const $=i=>document.getElementById(i),db=firebase.firestore(),say=t=>$('msg').textContent=t,fail=e=>say('حصل خطأ: '+(e.code||e.message));
+const el=(tag,text,parent)=>{const x=document.createElement(tag);x.textContent=text;parent.append(x);return x};
+const key=n=>n.replace(/\//g,'-');
+$('in').onclick=()=>{say('بندخل...');setTimeout(()=>{if(!$('login').hidden&&$('msg').textContent==='بندخل...')say('الدخول واخد وقت طويل. اتأكد من النت، ولو فضل كده صوّر الشاشة.')},15000);const a=firebase.auth();a.setPersistence(firebase.auth.Auth.Persistence.NONE).then(()=>a.signInWithEmailAndPassword($('em').value.trim(),$('pw').value)).catch(fail)};
+firebase.auth().onAuthStateChanged(u=>{if(!u)return;$('login').hidden=true;$('app').hidden=false;say('');
+db.collection('orders').orderBy('createdAt','desc').limit(200).onSnapshot(q=>{const G=new Map();q.forEach(d=>{const x=d.data();if(!G.has(x.phone))G.set(x.phone,[]);G.get(x.phone).push(x)});$('orders').textContent='';for(const[ph,list]of G){const box=el('details','',$('orders'));el('summary',list[0].name+' - '+ph+' ('+list.length+')',box);for(const x of list)el('div',[x.createdAt?x.createdAt.toDate().toLocaleString('ar-EG'):'',...x.items,'الإجمالي: '+x.total,'العنوان: '+x.address,x.note?'ملاحظات: '+x.note:''].join('\n'),box).className='it'}},fail);
+db.collection('menu').onSnapshot(q=>{$('items').textContent='';$('seed').hidden=!q.empty;q.forEach(d=>{const x=d.data(),r=el('div',x.cat+': '+x.name+' - '+x.price+' جنيه',$('items'));r.className='it';const b=el('button','مسح',r);let sure=false;b.onclick=()=>{if(!sure){sure=true;b.textContent='دوس تاني للتأكيد';return}d.ref.delete().catch(fail)}})},fail)});
+$('add').onclick=()=>{const name=$('n').value.trim(),cat=$('c').value.trim(),price=+$('p').value;if(!name||!cat||!price)return say('اكتب الاسم والقسم والسعر.');say('بنحفظ...');db.collection('menu').doc(key(name)).set({name,cat,price,old:+$('o').value||0,pic:$('e').value.trim()}).then(()=>say('اتحفظ ✅')).catch(fail)};
+$('seed').onclick=()=>{const b=db.batch();for(const[cat,list]of Object.entries(M))for(const[name,price,pic]of list)b.set(db.collection('menu').doc(key(name)),{name,cat,price,pic,old:0});b.commit().catch(fail)};
+</script></body></html>
